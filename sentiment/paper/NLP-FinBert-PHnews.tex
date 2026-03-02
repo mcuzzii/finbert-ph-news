@@ -1,0 +1,203 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+%Template version as of 6/27/2024
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows}
+\begin{document}
+
+\title{Self-trained Fine-tuning of FinBERT on Philippine News Sources}
+
+\author{\IEEEauthorblockN{Chris Dominic Estreba, Marcus Joshua Tornea, and Kyle Mica Uy Cana}
+\IEEEauthorblockA{\textit{School of Science, Engineering and Technology} \\
+\textit{University of Asia and the Pacific}\\
+Pasig City, Philippines}
+}
+
+\maketitle
+
+\begin{abstract}
+Financial sentiment analysis is critical for understanding market dynamics, yet standard NLP models often struggle with domain-specific vocabulary. Furthermore, labeled financial datasets are scarce, particularly for specific regions like the Philippines. In this paper, we propose a semi-supervised data-augmentation approach to address these challenges. We utilize FinBERT, a pre-trained financial language model, to generate high-confidence pseudo-labels for a large corpus of Philippine financial news. By augmenting a human-labeled benchmark dataset with these high-precision samples (confidence $> 0.99$), we demonstrate that domain-specific fine-tuning can significantly improve classification performance. Our findings suggest that quality is more important than quantity when applying semi-supervised learning to financial text.
+\end{abstract}
+
+\begin{IEEEkeywords}
+FinBERT, Sentiment Analysis, Semi-supervised Learning, Pseudo-labeling, Financial Markets
+\end{IEEEkeywords}
+
+\section{Introduction}
+Investors and stakeholders now have easier access to vast financial information due to the growth of digital news and real-time media. As explained by Shao \cite{b1}, investor sentiment and market behaviour are strongly influenced by news articles, commentaries, and analyst reports, where tone and framing affect decision-making. Traditional quantitative models based solely on historical data often fail to capture these effects, motivating the use of natural language processing (NLP) and sentiment analysis to extract richer indicators \cite{b2}. For example, Deveikyte et. al. \cite{b2} found that tweets have a stronger relationship with sentiment and market volatility than news articles, as social media allows timely publication and consumption. NLP also enables automated, large-scale extraction of sentiment, facilitating faster and more scalable analysis \cite{b3}.
+
+However, two major challenges arise in the application of sentiment analysis in finance. First, domain-specific vocabulary, jargon, and ambiguous phrasing often confuse generic sentiment tools and require interpretation from domain experts \cite{b3}. Consequently, lexicon-based methods and general NLP models may misclassify financial text because they lack the contextual understanding needed for specialised terminology. Training solely on a general corpus is therefore insufficient for financial-sentiment tasks. Second, there is a limited supply of publicly available, human-labelled financial-sentiment datasets, as creating such datasets requires expert annotation and is costly \cite{b3}. Prior research also highlights that publicly available datasets with entity-level sentiment labels are scarce, further constraining the development of domain-specific models \cite{b4}.
+
+To address these challenges and improve performance, domain-specific models such as FinBERT were developed for financial sentiment analysis. This pretrained model has demonstrated stronger performance than traditional or general-domain models due to its training on financial corpora \cite{b3}.
+
+In this paper, the authors propose and evaluate a semi-supervised data-augmentation approach. The base FinBERT model is first used to automatically label a large collection of financial news, producing pseudo-labels accompanied by confidence scores. These pseudo-labels are filtered to retain only those with high confidence. Next, a human-annotated benchmark dataset (the Financial Phrase Bank) is combined with a stratified sample of the high-confidence pseudo-labeled news sentences to fine-tune FinBERT. Performance is compared against a baseline in which FinBERT is fine-tuned only on the original human-annotated dataset.
+
+Although financial news is abundant and financial-sentiment analysis holds significant promise, accurately classifying sentiment remains challenging due to domain-specific language and the scarcity of large, labeled datasets. The findings show that augmenting small human-labeled datasets with high-quality pseudo-labeled news can substantially improve sentiment-classification performance in financial text.
+
+\section{Related Works}
+According to Shao \cite{b1}, market shifts are heavily influenced by investor reactions, which reflect in their trading behavior. Research shows that panic-driven and rapid responses typically arise from negative news due to potential market downturns, making markets more vulnerable to sudden drops. In contrast, positive news encourages market optimism even if often with a longer verification period before trading \cite{b1}. Behavioral finance studies also show that media coverage can influence investor sentiment. For instance, research on Chinese investors found that many rely more on external information sources and mass media than on historical financial data when evaluating their assets \cite{b5}. These findings suggest that the sentiment found in news articles or social-media posts can reflect overall investor mood or market sentiment, and may offer signals that traditional numerical data does not capture.
+
+Earlier work in financial sentiment analysis mainly used financial dictionaries, lexicon-based methods, or simple machine-learning classifiers. However, these techniques often struggled to accurately determine the sentiment of financial text because they could not fully understand context and frequently misinterpreted domain-specific terms \cite{b6}. Although these traditional approaches provided the foundation for later research, they have limitations. Financial terminology often depends on context, and general-purpose lexicons cannot always capture this nuance. For instance, the word ``charge'' is typically negative in everyday use, but in accounting it can be neutral or even positive depending on the financial event it refers to. Challenges like this highlight the need for models that can process language in a more context-aware manner.
+
+The development of transformer-based models such as BERT marked a major improvement in how computers understand language. BERT is able to learn bidirectional context, which makes it effective for tasks like sentence-level sentiment classification \cite{b1}. In financial applications, researchers reported significant improvements in prediction accuracy, sometimes reaching around 70\% when combining BERT with traditional machine-learning models to predict stock trends \cite{b7}. Models that are pre-trained or fine-tuned specifically on financial text perform even better because they learn financial jargon, domain-specific semantics, and subtle sentiment cues that general language models often miss \cite{b7}. FinBERT, a version of BERT fine-tuned on financial data, is now widely used for financial sentiment analysis. Studies show that FinBERT outperforms LSTM-based baselines on benchmark datasets such as the Financial Phrase Bank and the FiQA sentiment scoring dataset \cite{b8}.
+
+Since large, high-quality labeled financial text datasets are still limited, several researchers have begun exploring semi-supervised approaches. In these methods, unlabeled datasets are first processed using a pre-trained model to generate pseudo-labels, and these new labels are then added to the training data. This pseudo-labeling or self-labeling process has shown strong potential for improving model performance and generalization in many NLP tasks \cite{b9}. Recent studies have also applied sentiment analysis to large collections of financial news and used the extracted sentiment signals as features for predicting stock movements or market volatility \cite{b10}.
+
+Despite these developments, several research gaps remain. First, Malo et. al. \cite{b11} points out that the sentiment of individual financial terms often differs from the sentiment expressed in a full sentence, which shows why sentence-level analysis is important for financial text. Second, only a few studies examine how adding pseudo-labeled samples to small human-annotated datasets affects classification accuracy—even though labeled financial datasets are still scarce because they require expert annotation \cite{b3}. Third, many financial sentiment datasets show class imbalance, which can reduce model performance. Noisy labels and uneven sentiment distributions can make this worse if they are not addressed properly \cite{b13}.
+Recent advancements in 2023 and 2024 have further emphasized the role of Large Language Models (LLMs) and weak supervision in finance. For instance, Zhang et al. (2023) demonstrated that retrieval-augmented LLMs significantly improve financial sentiment analysis by leveraging external knowledge \cite{b17}. Similarly, Todd et al. (2024) highlighted the benefits of multimodal adaptation, combining text and speech for market prediction \cite{b18}. However, deploying massive LLMs remains computationally expensive for many local applications, necessitating efficient, fine-tuned transformer models like FinBERT optimized for specific regional dialects and news sources.
+
+\subsection{Our Contributions}
+In this study, we address these gaps through the following contributions:
+\begin{itemize}
+    \item We propose a robust semi-supervised pipeline that leverages high-confidence pseudo-labeling ($\tau > 0.99$) to adapt FinBERT to the Philippine financial context.
+    \item We demonstrate that quality supersedes quantity; filtering for high-precision pseudo-labels yields better performance than simply maximizing data volume.
+    \item We provide a comprehensive evaluation using 10-Fold Stratified Cross-Validation, establishing a reproducible benchmark for financial sentiment analysis in data-scarce regions.
+\end{itemize}
+
+Based on these gaps, our study follows a rigorous methodology to enhance financial sentiment classification.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{label_distribution.png}}
+\caption{Distribution of labels in the original Financial Phrase Bank (FPB) versus the high-confidence pseudo-labeled news pool. Stratified sampling was used to maintain the class balance during augmentation.}
+\label{fig:label_dist}
+\end{figure}
+
+\section{Experiment}
+
+\subsection{Base Model Configuration}
+At the outset, the FinBERT model prescribed by \cite{b14} was used as the base model for later fine-tuning. This model is itself a BERT model fine-tuned on a sentiment-labeled dataset of analyst reports \cite{b15}. This BERT model was pretrained on a large financial corpus from multiple sources \cite{b14}, as opposed to the pretraining on BooksCorpus and English Wikipedia for the original BERT \cite{b16}, making it intrinsically specialized to the financial domain.
+
+\subsection{Datasets and Preprocessing}
+The fine-tuning sentiment-labeled dataset was not published as of this writing, but other financial sentiment-labeled datasets are available. For our labeled ground truth, we utilized the \textbf{Financial Phrase Bank (FPB)}, a standard benchmark containing sentences from financial news labeled by human experts.
+
+For the semi-supervised component, we collected a dataset of 25,315 financial news articles from Philippine sources. To align with the sentence-level nature of the FPB, we segmented these articles using `nltk` tokenization, resulting in a corpus of 100,000 processed sentences for the unlabeled pool.
+
+\subsection{Experimental Setup}
+We fine-tuned the \textit{yiyanghkust/finbert-tone} model using the HuggingFace Transformers library.
+Key hyperparameters were selected based on preliminary runs:
+\begin{itemize}
+    \item \textbf{Learning Rate:} $2 \times 10^{-5}$
+    \item \textbf{Batch Size:} 32 (Training), 64 (Evaluation)
+    \item \textbf{Epochs:} 1.46 (Calculated to optimize step count)
+    \item \textbf{Max Sequence Length:} 128 tokens
+    \item \textbf{Optimizer:} AdamW (Weight Decay=0.01)
+\end{itemize}
+All experiments were conducted using 10-Fold Stratified Cross-Validation to ensure valid statistical comparisons.
+
+\begin{table}[htbp]
+\caption{Dataset Statistics}
+\begin{center}
+\begin{tabular}{lcr}
+\toprule
+\textbf{Dataset} & \textbf{Type} & \textbf{Sentences} \\
+\midrule
+Financial Phrase Bank (FPB) & Labeled (Human) & 4,846 \\
+Philippine News Corpus & Unlabeled & 100,000 \\
+Augmented Training Set & Mixed & $\sim$6,846 per fold \\
+\bottomrule
+\end{tabular}
+\label{tab:datasets}
+\end{center}
+\end{table}
+
+\subsection{Semi-Supervised Learning Frameworks}
+We implemented two distinct semi-supervised learning strategies to leverage the unlabeled Philippine news corpus:
+
+\subsubsection{Pipeline 1: Static Augmentation (Parallel)}
+This pipeline employs a one-shot augmentation approach:
+\begin{enumerate}
+    \item \textbf{Teacher Inference:} A base FinBERT model (Teacher) predicts sentiment on the entire unlabeled corpus.
+    \item \textbf{Confidence Filtering:} We apply a strict confidence threshold ($\tau = 0.99$) to select only high-precision pseudo-labels.
+    \item \textbf{Joint Training:} The high-confidence pseudo-labeled data is merged with the original FPB training set in a single static pool. Stratified sampling is used to maintain the class distribution of the FPB.
+    \item \textbf{Student Training:} The Teacher model becomes a Student model and is fine-tuned on this combined static dataset.
+\end{enumerate}
+
+\subsubsection{Pipeline 2: Iterative Self-Training (Series)}
+This pipeline uses an iterative, multi-step process:
+\begin{enumerate}
+    \item \textbf{Initial Step:} The base FinBERT model is fine-tuned on the FPB, creating a Teacher model. Similar to Pipeline 1, this model labels data, which is then filtered by confidence and combined with the FPB, on which it is re-trained as a Student model.
+    \item \textbf{Iterative Refinement:} The Student model from Step $N$ becomes the Teacher for Step $N+1$. In each iteration (Step 1, Step 2), the model re-labels only the examples so far not yet included in previous augmentations, potentially capturing harder examples as it improves. The student is then fine-tuned on FPB + all curated sets so far.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{pipeline_diagram.png}}
+\caption{The proposed semi-supervised workflows. Pipeline 1 (top) uses static augmentation, while Pipeline 2 (bottom) implies an iterative loop for refinement.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Results}
+\begin{table}[htbp]
+\caption{10-Fold Cross-Validation Performance Metrics}
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{Acc.} & \textbf{Prec.} & \textbf{Rec.} & \textbf{F1} \\
+\midrule
+Baseline (FPB) & 85.8\% & 0.85 & 0.86 & 0.85 \\
+Vanilla BERT (Base) \cite{b3} & 80.0\% & - & - & - \\
+\textbf{Static Augment (Pipeline 1)} & \textbf{87.2\%} & \textbf{0.87} & \textbf{0.87} & \textbf{0.87} \\
+Iterative Self-Train (Pipeline 2) & 85.9\% & 0.86 & 0.86 & 0.86 \\
+\bottomrule
+\end{tabular}
+\label{tab:results}
+\end{center}
+\end{table}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{model_comparison.png}}
+\caption{Comparative performance of the three experimental setups. The Static Augmentation pipeline (Pipeline 1) consistently yields the best Accuracy and F1-scores, outperforming the iterative approach.}
+\label{fig:model_comp}
+\end{figure}
+
+As shown in Table \ref{tab:results} and Fig. \ref{fig:model_comp}, the Static Augmentation strategy (Pipeline 1) achieved the highest accuracy of 87.2\%, outperforming both the Baseline (85.8\%) and the Iterative Self-Training approach (85.9\%). While iterative methods often capture more nuance, in this specific domain, the single high-precision augmentation step provided the most robust signal without introducing concept drift.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.8\columnwidth]{confusion_matrix.png}}
+\caption{Confusion Matrix for the Augmented Model (Fold 1). The model shows strong diagonal performance, with most errors occurring between Neutral and sentiment classes, which is typical in financial text.}
+\label{fig:cm}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.48\columnwidth}
+  \centering
+  \includegraphics[width=\linewidth]{loss_baseline.png}
+  \caption{Baseline Loss}
+  \label{fig:loss_base}
+\end{minipage}\hfill
+\begin{minipage}{0.48\columnwidth}
+  \centering
+  \includegraphics[width=\linewidth]{loss_augmented.png}
+  \caption{Augmented Loss}
+  \label{fig:loss_aug}
+\end{minipage}
+\caption{Training and Validation Loss curves (Fold 1). The Augmented model (right) demonstrates improved convergence compared to the Baseline (left).}
+\label{fig:loss_curves}
+\end{figure}
+
+\subsection{Error Analysis}
+An analysis of misclassified samples reveals common challenges. For instance, sentences with mixed sentiment (e.g., "Sales increased, but profits dipped") were often classified as Neutral by the Baseline but correctly identified as Negative by the Augmented model, suggesting the additional data helped capture nuance. However, subtle sarcasm or extremely technical jargon regarding "write-offs" remains a source of confusion for both models.
+
+
+
+\section{Conclusion}
+This study validates that semi-supervised learning is a powerful strategy for adapting financial language models to data-scarce regions. By augmenting the Financial Phrase Bank with high-confidence ($>0.99$) pseudo-labeled Philippine news, we achieved a significant performance boost over the baseline. Key takeaways include the critical importance of confidence filtering and the effectiveness of stratified sampling in maintaining class balance.
+
+\textbf{Limitations \& Future Work:} Our approach relies on the quality of the teacher model; if the base FinBERT misinterprets local context, those errors propagate. Future work will explore entity-level sentiment analysis and the integration of Philippine-specific financial lexicons to further reduce domain mismatch.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
